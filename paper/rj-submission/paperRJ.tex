@@ -214,9 +214,9 @@ Version 2 tables use separate metadata and data URL endpoints and return JSON-st
 The \CRANpkg{pxweb} package (1) detects v2 URLs, (2) builds the corresponding data URL, (3) constructs the v2 query body, and (4) adds query parameters for codelists and output values when needed.
 This keeps the user workflow similar across API versions, even though the underlying URL and request details differ.
 
-For data requests, \code{pxweb\_get()} first fetch table metadata, then adds mandatory variables (if needed), validates the query against the metadata, and computes any required download batches before making data requests.
-Version 1 tables are queried with the table URL and a JSON request body, whereas version 2 tables use the corresponding \code{/tables/\{id\}/data} URL with version-specific query parameters.
-The returned data objects are parsed into package-specific S3 objects.
+Before requesting data, \code{pxweb\_get()} fetches the table metadata, adds any missing mandatory variables, validates the query against the metadata, and computes any required download batches.
+The package sends version 1 requests to the table URL with a JSON request body and version 2 requests to the corresponding \code{/tables/\{id\}/data} URL with query parameters and, for POST requests, a JSON request body.
+It parses the responses into package-specific S3 objects.
 
 Large queries of statistical tables can exceed server-side limits.
 This makes it hard for individual user.
@@ -361,7 +361,7 @@ pxweb_cite(px_data)
 \section{Case study}
 \label{sec:case-study}
 
-We illustrate the package with a Statistics Sweden population table that is both familiar official statistics and technically useful for showing large queries.
+To show how the package handles large queries, we use a familiar example of official statistics: population counts from Statistics Sweden.
 The example uses Statistics Sweden's PxWeb API version 2 table search to locate table \code{TAB638}, ``Population by region, marital status, age and sex. Year 1968--2024''.
 Exact results can change if Statistics Sweden changes table metadata, values, or provider-side configuration.
 
@@ -520,7 +520,7 @@ This is a very simple example of an analysis being facilitated by \CRANpkg{pxweb
 \label{sec:discussion}
 
 The \CRANpkg{pxweb} package provides access to official statistics shared through PxWeb APIs.
-It supports the full workflow from API discovery and metadata inspection to query construction, retrieval, conversion, comments, codelists, and citation.
+It supports the full workflow from API discovery and metadata inspection to query construction, data retrieval, data conversion into R objects, enabling familiarization with relevant comments, codelists, and citation.
 In doing so, it helps users move from interactive table browsing to scripted, transparent, and reproducible statistical workflows following the tidy data principles \citep{Wickham2014tidy,tidyverse2019}.
 
 The package has matured through active development since its first CRAN release in 2014 and now includes support for PxWeb API version 2.
