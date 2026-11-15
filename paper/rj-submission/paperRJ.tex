@@ -67,7 +67,7 @@ Third, the downloaded data should be easy to cite to facilitate provenance and r
 The \CRANpkg{pxweb} package handles all three parts for the R user.
 
 The \CRANpkg{pxweb} package is solely designed for PxWeb APIs, while packages such as \CRANpkg{pxR} focus on parsing PC-Axis files \citep{pxR}.
-This distinction is important because API access requires metadata discovery, query construction, request validation, and response parsing rather than only local file import.
+This distinction is important because API access requires metadata discovery, query construction, request validation, and response parsing rather than only local file import. Also, in most cases, PxWeb APIs return objects such as \texttt{JSON-stat2} rather than PC-Axis files.
 
 Since PxWeb installations are configured by individual providers, such as NSIs, API version support and request limits are server-level properties rather than package-level constants.
 The \CRANpkg{pxweb} package therefore collects available configuration metadata, including version 1 and 2 \code{config} responses, and uses this information when validating requests, making calls, and splitting large downloads.
@@ -79,7 +79,7 @@ The R ecosystem contains several packages for accessing official statistics and 
 However, these tools differ in the publication systems and data models they work with.
 Table~\ref{tab:related-software} summarizes the main distinctions.
 Provider-specific packages, such as \CRANpkg{eurostat} \citep{Lahti17eurostat} and \CRANpkg{WDI} \citep{WDI}, provide convenient access to individual statistical sources.
-Broader data-retrieval packages, such as \CRANpkg{pdfetch} \citep{pdfetch}, \CRANpkg{webchem} \citep{szocs2020webchem}, and \CRANpkg{intsvy} \citep{caro2017intsvy}, support data collection in specific areas, such as finance, chemistry, and education.
+Broader data-retrieval packages, build for data collectionin specific areas, also exist, e.g. \CRANpkg{pdfetch} \citep[finance, ][]{pdfetch}, \CRANpkg{webchem} \citep[chemistry, ][]{szocs2020webchem}, and \CRANpkg{intsvy} \citep[education, ][]{caro2017intsvy}.
 The \CRANpkg{rsdmx} package supports the Statistical Data and Metadata eXchange (SDMX) standard, which is an important alternative standard for statistical data exchange \citep{rsdmx,willekens2023sdmx}.
 In Python, pxwebpy provides access to PxWeb API version 2 \citep{pxwebpy}.
 
@@ -111,7 +111,7 @@ Python PxWeb API client &
 pxwebpy &
 Accesses PxWeb API version 2 from Python\\
 Downstream domain packages &
-\CRANpkg{geofi} \citep{geofi} &
+\CRANpkg{geofi} &
 Specialized workflows on top of official-data access\\
 \bottomrule
 \end{tabular}
