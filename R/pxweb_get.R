@@ -390,8 +390,13 @@ pxweb_v2_data_value_codes_query <- function(pxq) {
   checkmate::assert_class(pxq, "pxweb_query")
 
   query <- lapply(pxq$query, function(query_dim) {
+    values <- query_dim$selection$values
+    filter <- tolower(query_dim$selection$filter)
+    if (filter %in% c("top", "bottom")) {
+      values <- paste0(filter, "(", values, ")")
+    }
     stats::setNames(
-      list(paste(query_dim$selection$values, collapse = ",")),
+      list(paste(values, collapse = ",")),
       paste0("valueCodes[", query_dim$code, "]")
     )
   })

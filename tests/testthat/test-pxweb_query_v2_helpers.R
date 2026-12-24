@@ -140,3 +140,30 @@ test_that("PXWEB API v2 helpers resolve against metadata before request building
   expect_equal(body$selection[[2]], list(variableCode = "Alder", valueCodes = list("*")))
   expect_equal(body$selection[[5]], list(variableCode = "Tid", valueCodes = as.list(pxq$query[[tid_idx]]$selection$values)))
 })
+
+test_that(desc = "PXWEB API v2 GET value codes keep top() and bottom() selections", {
+  # A codelist on one variable sends the whole selection as valueCodes[...]
+  # URL parameters, so top()/bottom() must be written out there as well.
+  pxq <- pxweb_query(list(
+    Region = pxweb_aggregation("agg_RegionA-region_2", value_codes = "A-01"),
+    Alder = pxweb_top(3),
+    Kon = pxweb_bottom(1),
+    ContentsCode = "BE0101N1",
+    Tid = c("2023", "2024")
+  ))
+
+  expect_equal(
+    pxweb:::pxweb_v2_data_value_codes_query(pxq),
+    list(
+      "valueCodes[Region]" = "A-01",
+      "valueCodes[Alder]" = "top(3)",
+      "valueCodes[Kon]" = "bottom(1)",
+      "valueCodes[ContentsCode]" = "BE0101N1",
+      "valueCodes[Tid]" = "2023,2024"
+    )
+  )
+
+  body <- jsonlite::fromJSON(pxweb_as_json(pxweb_query_as_v2(pxq)), simplifyVector = FALSE)
+  expect_equal(body$selection[[2]]$valueCodes, list("top(3)"))
+  expect_equal(body$selection[[3]]$valueCodes, list("bottom(1)"))
+})
