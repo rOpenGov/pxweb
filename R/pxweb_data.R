@@ -135,7 +135,6 @@ pxd_values_to_valuetexts <- function(x, variable_code, variable_vector) {
   checkmate::assert_choice(variable_code, choices = names(pxmd_dim))
   var_idx <- which(names(pxmd_dim) %in% variable_code)
   var_labels <- x$pxweb_metadata$variables[[var_idx]]$values
-  checkmate::assert_subset(variable_vector, choices = var_labels)
   checkmate::assert_true(is.character(variable_vector) | is.factor(variable_vector))
 
   input_is_factor <- is.factor(variable_vector)
@@ -145,8 +144,23 @@ pxd_values_to_valuetexts <- function(x, variable_code, variable_vector) {
   }
   new_variable_levels <- variable_levels <- levels(variable_vector)
 
+  # Values selected with an aggregation ("agg:") or value set ("vs:") filter
+  # are not part of the table metadata, so no value text is available for
+  # them. These keep their value code.
+  missing_levels <- setdiff(variable_levels, var_labels)
+  if (length(missing_levels) > 0) {
+    warning(sprintf(
+      "No value texts in the table metadata for value(s) %s of variable '%s' (for example values from an 'agg:' or 'vs:' filter). Value codes are used instead.",
+      paste(paste0("'", utils::head(missing_levels, 5), "'"), collapse = ", "),
+      variable_code
+    ), call. = FALSE)
+  }
+
   for (i in seq_along(variable_levels)) {
     idx <- which(x$pxweb_metadata$variables[[var_idx]]$values %in% variable_levels[i])
+    if (length(idx) == 0) {
+      next
+    }
     new_variable_levels[i] <- x$pxweb_metadata$variables[[var_idx]]$valueTexts[idx]
   }
   levels(variable_vector) <- new_variable_levels
