@@ -12,7 +12,10 @@
 pxweb_data_jsonstat <- function(x) {
   checkmate::assert_class(x, "list")
   assert_pxweb_data_jsonstat(x)
-  jsonlite::toJSON(x, pretty = TRUE)
+  # x is parsed with simplifyVector = FALSE, so JSON arrays are lists and
+  # scalars are length one vectors. Unboxing scalars, writing NULL as null
+  # and keeping all digits reproduces the JSON-stat sent by the API.
+  jsonlite::toJSON(x, pretty = TRUE, auto_unbox = TRUE, null = "null", digits = NA)
 }
 
 #' Assert that x is a correct \code{pxweb_data_jsonstat} object.
