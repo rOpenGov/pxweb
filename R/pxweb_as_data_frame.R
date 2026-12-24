@@ -136,11 +136,11 @@ pxweb_as_data_frame.pxweb_data_comment <- function(x, row.names = NULL, optional
   df$row_no <- as.integer(df$row_no)
   df$col_no <- as.integer(df$col_no)
   if (stringsAsFactors) {
-    df$comment_type <- as.factor(class(x)[1])
-    df$comment <- as.factor(x$comment)
+    df$comment_type <- as.factor(rep(class(x)[1], nrow(df)))
+    df$comment <- as.factor(rep(x$comment, nrow(df)))
   } else {
-    df$comment_type <- class(x)[1]
-    df$comment <- x$comment
+    df$comment_type <- rep(class(x)[1], nrow(df))
+    df$comment <- rep(x$comment, nrow(df))
   }
   df
 }

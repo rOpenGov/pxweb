@@ -308,3 +308,41 @@ test_that(desc = "Query with non-ascii characters work as well", {
       query = pxweb_query_list
     ))
 })
+
+test_that(desc = "json-stat responses are returned as the JSON-stat sent by the API", {
+  # Trimmed Statistics Sweden LonYrkeRegion4 response with a missing value
+  # (status ".."), plus a value with more than four decimals.
+  api_json <- paste0(
+    '{"dataset":{"dimension":{',
+    '"Kon":{"label":"sex","category":{"index":{"1":0,"2":1},"label":{"1":"men","2":"women"}}},',
+    '"Tid":{"label":"year","category":{"index":{"2012":0,"2013":1},"label":{"2012":"2012","2013":"2013"}}},',
+    '"id":["Kon","Tid"],"size":[2,2],"role":{"time":["Tid"]}},',
+    '"label":"Average basic salary","source":"Statistics Sweden",',
+    '"value":[76400,75000.123456,null,69100],"status":{"2":".."}}}'
+  )
+  query <- '{"query":[{"code":"Kon","selection":{"filter":"item","values":["1","2"]}}],"response":{"format":"json-stat"}}'
+  response <- structure(
+    list(
+      url = "https://example.test/api/v1/en/table",
+      status_code = 200L,
+      headers = structure(
+        list("content-type" = "application/json; charset=utf-8"),
+        class = c("insensitive", "list")
+      ),
+      content = charToRaw(api_json),
+      request = structure(list(options = list(postfields = charToRaw(query))), class = "request")
+    ),
+    class = "response"
+  )
+
+  px_data <- pxweb_parse_response(response)
+  expect_s3_class(px_data, "json")
+  expect_identical(
+    jsonlite::fromJSON(px_data, simplifyVector = FALSE),
+    jsonlite::fromJSON(api_json, simplifyVector = FALSE)
+  )
+  parsed <- jsonlite::fromJSON(px_data)
+  expect_identical(parsed$dataset$value, c(76400, 75000.123456, NA, 69100))
+  expect_identical(parsed$dataset$dimension$size, c(2L, 2L))
+  expect_identical(parsed$dataset$status, list("2" = ".."))
+})

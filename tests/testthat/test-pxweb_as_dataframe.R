@@ -55,3 +55,46 @@ test_that(desc = "Converting pxweb data to matrices and data.frames", {
   expect_true(all(mat[, 1] %in% c("OG", "G", "SK", "ÄNKL")))
   })
 })
+
+test_that(desc = "values from agg: and vs: filters keep their codes as value text", {
+  # Statistics Finland 15er queried with
+  # pxweb_selection("agg:_Regions 2026.agg", c("MK01", "MK02")): the v1 JSON
+  # response returns the region codes MK01 and MK02, which are not in the
+  # table metadata (municipalities).
+  pxmd <- pxweb_metadata(list(
+    title = "Building stock",
+    variables = list(
+      list(code = "alue_23_20260101", text = "Region 2026", values = c("SSS", "KU020"),
+           valueTexts = c("WHOLE COUNTRY", "Akaa"), elimination = TRUE, time = FALSE),
+      list(code = "timeperiod_y", text = "Year", values = "2025",
+           valueTexts = "2025", elimination = FALSE, time = TRUE),
+      list(code = "contentscode", text = "Information", values = "rakennus_lkm",
+           valueTexts = "Buildings", elimination = FALSE, time = FALSE)
+    )
+  ))
+  pxd <- pxweb_data(list(
+    columns = list(
+      list(code = "alue_23_20260101", text = "Region 2026", type = "d"),
+      list(code = "timeperiod_y", text = "Year", type = "t"),
+      list(code = "rakennus_lkm", text = "Buildings", type = "c")
+    ),
+    comments = list(),
+    data = list(
+      list(key = list("MK01", "2025"), values = list("311830")),
+      list(key = list("MK02", "2025"), values = list("183144")),
+      list(key = list("SSS", "2025"), values = list("1600000"))
+    )
+  ))
+  pxd$pxweb_metadata <- pxmd
+
+  expect_warning(
+    df <- as.data.frame(pxd, column.name.type = "text", variable.value.type = "text"),
+    regexp = "MK01"
+  )
+  expect_equal(df[["Region 2026"]], c("MK01", "MK02", "WHOLE COUNTRY"))
+  expect_equal(df$Year, rep("2025", 3))
+  expect_equal(df$Buildings, c(311830, 183144, 1600000))
+
+  expect_silent(df_code <- as.data.frame(pxd, column.name.type = "code", variable.value.type = "code"))
+  expect_equal(df_code$alue_23_20260101, c("MK01", "MK02", "SSS"))
+})

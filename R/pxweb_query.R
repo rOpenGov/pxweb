@@ -339,8 +339,7 @@ pxweb_add_metadata_to_query <- function(pxq, pxmd) {
       pxq$query[[i]]$selection$filter <- "item"
     }
     if (tolower(pxq$query[[i]]$selection$filter) == "all" && !pxweb_query_v2_has_codelist(pxq, pxweb_query_variable_code)) {
-      px_pattern <- pxq$query[[i]]$selection$values
-      px_pattern <- paste0("^", gsub(pattern = "\\*", replacement = "\\.\\+", px_pattern))
+      px_pattern <- pxweb_wildcard_regex(pxq$query[[i]]$selection$values)
       meta_data_values <- pxmd$variables[[meta_idx]]$values
       if (!is.null(meta_data_values)) {
         meta_data_values <- meta_data_values[grepl(x = meta_data_values, pattern = px_pattern)]
@@ -352,6 +351,27 @@ pxweb_add_metadata_to_query <- function(pxq, pxmd) {
 
   assert_pxweb_query(pxq)
   pxq
+}
+
+#' Convert a PXWEB "all" filter wildcard to a regular expression
+#'
+#' @details
+#' In the PXWEB API, \code{*} in an "all" selection matches any sequence of
+#' characters, including none, and the pattern must match the whole value
+#' code. For example, \code{"01*"} matches \code{"01"} and \code{"0114"}, and
+#' \code{"*1"} matches codes ending in \code{"1"}. All other characters are
+#' matched literally.
+#'
+#' @param x a wildcard pattern.
+#'
+#' @return a regular expression.
+#'
+#' @keywords internal
+pxweb_wildcard_regex <- function(x) {
+  checkmate::assert_string(x)
+  x <- gsub("([][{}()+*^$|\\\\?.])", "\\\\\\1", x)
+  x <- gsub("\\\\\\*", ".*", x)
+  paste0("^", x, "$")
 }
 
 #' @rdname pxweb_add_metadata_to_query
