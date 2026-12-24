@@ -211,3 +211,42 @@ test_that(desc = "mandatory variables are included automatically", {
   expect_warning(pxq4 <- pxweb_add_mandatory_variables(pxq3, px_meta), regexp = "ContentsCode")
   expect_failure(expect_identical(pxq3, pxq4))
 })
+
+test_that(desc = "filter all wildcards match value codes like the PXWEB API", {
+  # Statistics Sweden and Statistics Finland: "01*" also returns "01" itself,
+  # and "*1" returns only codes that end in "1".
+  pxmd <- pxweb_metadata(list(
+    title = "Population",
+    variables = list(
+      list(
+        code = "Region", text = "region",
+        values = c("00", "01", "0114", "0181", "1", "21", "2181", "2214"),
+        valueTexts = c("Sweden", "Stockholm county", "Upplands V\u00e4sby", "S\u00f6dert\u00e4lje",
+                       "One", "V\u00e4sterbotten county", "Sandviken", "Ume\u00e5"),
+        elimination = TRUE, time = FALSE
+      ),
+      list(
+        code = "Alder", text = "age",
+        values = c("1", "10", "100", "100+", "tot"),
+        valueTexts = c("1", "10", "100", "100+", "total"),
+        elimination = TRUE, time = FALSE
+      )
+    )
+  ))
+  expanded_values <- function(region, age = "tot") {
+    pxq <- pxweb_query(jsonlite::toJSON(list(
+      query = list(
+        list(code = "Region", selection = list(filter = "all", values = region)),
+        list(code = "Alder", selection = list(filter = "all", values = age))
+      ),
+      response = list(format = "json")
+    ), auto_unbox = TRUE))
+    pxweb_query_values(pxweb_add_metadata_to_query(pxq, pxmd))
+  }
+
+  expect_equal(expanded_values("01*")$Region, c("01", "0114", "0181"))
+  expect_equal(expanded_values("*1")$Region, c("01", "0181", "1", "21", "2181"))
+  expect_equal(expanded_values("*")$Region, pxmd$variables[[1]]$values)
+  expect_equal(expanded_values("*", "100+*")$Alder, "100+")
+  expect_equal(expanded_values("*", "10*")$Alder, c("10", "100", "100+"))
+})
