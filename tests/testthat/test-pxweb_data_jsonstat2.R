@@ -478,3 +478,86 @@ test_that(desc = "PXWEB API v2 large queries are split, downloaded, and combined
     )
   )
 })
+
+test_that(desc = "PXWEB API v2 batches with codelist values and status combine like one request", {
+  # Values as returned for an aggregation codelist (agg_Alder10arJ) on a
+  # table whose own age values are single years.
+  jsonstat2 <- function(region, values, status = NULL) {
+    x <- list(
+      version = "2.0",
+      class = "dataset",
+      label = "Population by region, age and year",
+      id = list("Region", "Alder", "Tid"),
+      size = list(length(region), 2L, 2L),
+      dimension = list(
+        Region = list(
+          label = "region",
+          category = list(
+            index = stats::setNames(as.list(seq_along(region) - 1L), region),
+            label = as.list(c("0114" = "Upplands V\u00e4sby", "0140" = "Nykvarn")[region]),
+            note = if ("0140" %in% region) list("0140" = "Nykvarn note") else NULL
+          )
+        ),
+        Alder = list(
+          label = "age",
+          category = list(
+            index = list("-9" = 0L, "10-19" = 1L),
+            label = list("-9" = "0-9 years", "10-19" = "10-19 years")
+          )
+        ),
+        Tid = list(
+          label = "year",
+          category = list(
+            index = list("2023" = 0L, "2024" = 1L),
+            label = list("2023" = "2023", "2024" = "2024")
+          )
+        )
+      ),
+      value = values
+    )
+    if (!is.null(status)) {
+      x$status <- status
+    }
+    pxweb_data_v2(x)
+  }
+
+  metadata <- pxweb_metadata(list(
+    title = "Population",
+    variables = list(
+      list(code = "Region", text = "region", values = c("0114", "0140"),
+           valueTexts = c("Upplands V\u00e4sby", "Nykvarn"), elimination = TRUE, time = FALSE),
+      list(code = "Alder", text = "age", values = c("0", "1", "100+"),
+           valueTexts = c("0 years", "1 year", "100+ years"), elimination = TRUE, time = FALSE),
+      list(code = "Tid", text = "year", values = c("2023", "2024"),
+           valueTexts = c("2023", "2024"), elimination = FALSE, time = TRUE)
+    )
+  ))
+
+  one <- jsonstat2(c("0114", "0140"), list(1, 2, 3, 4, 5, 6, NULL, 8), status = list("6" = ".."))
+  one$pxweb_metadata <- metadata
+  batches <- list(
+    jsonstat2("0114", c(1, 2, 3, 4)),
+    jsonstat2("0140", list(5, 6, NULL, 8), status = list("2" = ".."))
+  )
+  batches[[1]]$pxweb_metadata <- metadata
+  batches[[2]]$pxweb_metadata <- metadata
+
+  combined <- pxweb_c(batches)
+
+  expect_equal(
+    as.data.frame(combined, column.name.type = "code", variable.value.type = "code"),
+    as.data.frame(one, column.name.type = "code", variable.value.type = "code")
+  )
+  expect_equal(
+    as.data.frame(combined, column.name.type = "text", variable.value.type = "text"),
+    as.data.frame(one, column.name.type = "text", variable.value.type = "text")
+  )
+  expect_equal(nrow(as.data.frame(combined)), 8L)
+  expect_equal(
+    as.data.frame(pxweb_data_comments(combined)),
+    as.data.frame(pxweb_data_comments(one))
+  )
+  status_rows <- as.data.frame(pxweb_data_comments(combined))
+  status_rows <- status_rows$row_no[status_rows$comment == "Status: .."]
+  expect_equal(status_rows, 7L)
+})

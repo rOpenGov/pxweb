@@ -15,7 +15,16 @@ a combined \code{pxweb_data_v2} object.
 \description{
 Combines a list of \code{pxweb_data_v2} JSON-stat2 data objects returned
 from split PXWEB API v2 queries. The combined object keeps the v2 data
-shape and rebuilds dimension indexes, labels, sizes, and values so it can be
-converted with \code{as.data.frame()}.
+shape and rebuilds dimension indexes, labels, category notes, sizes, values
+and cell status so it can be converted with \code{as.data.frame()} and
+\code{pxweb_data_comments()}.
+}
+\details{
+Dimension values and labels are taken from the batches themselves, in the
+order they first appear. The table metadata cannot be used for this, since
+codelist selections (aggregations and value sets) return value codes that
+are not part of the table metadata. Cell status is stored by position in
+JSON-stat2, so it is mapped to the position of the cell in the combined
+object.
 }
 \keyword{internal}
