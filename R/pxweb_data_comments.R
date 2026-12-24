@@ -126,7 +126,7 @@ pxweb_data_value_comment <- function(x, comment_idx) {
 
   column_text <- pxweb_data_colnames(x, type = "text")
   column_code <- pxweb_data_colnames(x, type = "code")
-  comment_column_idx <- which(x$comments[[comment_idx]]$variable %in% column_code)
+  comment_column_idx <- match(x$comments[[comment_idx]]$variable, column_code)
 
   obj <- list(
     code = x$comments[[comment_idx]]$variable,
@@ -141,7 +141,7 @@ pxweb_data_value_comment <- function(x, comment_idx) {
     function(x, slot_idx, slot_pos, comment_column_idx, obj) x[[slot_idx[comment_column_idx]]][[slot_pos[comment_column_idx]]] == obj$value,
     slot_idx = slot_idx, slot_pos = slot_pos, comment_column_idx = comment_column_idx, obj = obj
   ))
-  obj$idx_data_frame <- data.frame(row_no = which(has_value), col_no = rep(comment_idx, sum(has_value)))
+  obj$idx_data_frame <- data.frame(row_no = which(has_value), col_no = rep(comment_column_idx, sum(has_value)))
   class(obj) <- c("value_comment", "pxweb_data_comment", "list")
   obj
 }
